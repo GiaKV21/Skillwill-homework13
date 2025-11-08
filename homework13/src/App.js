@@ -16,48 +16,59 @@ function App() {
     setTask("");
   }, [task]);
 
-  // ✅ find item first, then update both lists
-  const completeTask = useCallback(
-    (id) => {
-      const item = todo.find((t) => t.id === id);
-      if (!item) return;
+  // ✅ no dependency on `todo`
+  const completeTask = useCallback((id) => {
+    let movedItem = null;
 
-      // remove from todo
-      setTodo((prev) => prev.filter((t) => t.id !== id));
+    // remove from todo
+    setTodo((prev) => {
+      const found = prev.find((t) => t.id === id);
+      if (found) {
+        movedItem = found;
+      }
+      return prev.filter((t) => t.id !== id);
+    });
 
-      // add to completed (with duplicate guard)
-      setCompleted((prev) => {
-        if (prev.some((t) => t.id === id)) return prev;
-        return [item, ...prev];
-      });
-    },
-    [todo]
-  );
+    // add to completed
+    setCompleted((prev) => {
+      // if we didn't find the item above, don't change
+      if (!movedItem) return prev;
+      if (prev.some((t) => t.id === id)) return prev;
+      return [movedItem, ...prev];
+    });
+  }, []);
 
-  const moveBackToTodo = useCallback(
-    (id) => {
-      const item = completed.find((t) => t.id === id);
-      if (!item) return;
+  // ✅ no dependency on `completed`
+  const moveBackToTodo = useCallback((id) => {
+    let movedItem = null;
 
-      // remove from completed
-      setCompleted((prev) => prev.filter((t) => t.id !== id));
+    // remove from completed
+    setCompleted((prev) => {
+      const found = prev.find((t) => t.id === id);
+      if (found) {
+        movedItem = found;
+      }
+      return prev.filter((t) => t.id !== id);
+    });
 
-      // add back to todo (with duplicate guard)
-      setTodo((prev) => {
-        if (prev.some((t) => t.id === id)) return prev;
-        return [item, ...prev];
-      });
-    },
-    [completed]
-  );
+    // add back to todo
+    setTodo((prev) => {
+      if (!movedItem) return prev;
+      if (prev.some((t) => t.id === id)) return prev;
+      return [movedItem, ...prev];
+    });
+  }, []);
 
   const deleteTask = useCallback((id) => {
     setCompleted((prevCompleted) => prevCompleted.filter((t) => t.id !== id));
   }, []);
 
-  const handleInputKey = (e) => {
-    if (e.key === "Enter") addTask();
-  };
+  const handleInputKey = useCallback(
+    (e) => {
+      if (e.key === "Enter") addTask();
+    },
+    [addTask]
+  );
 
   return (
     <div className="app">
